@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" href="/logo.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>2R Arm to C-Space</title>
+  </head>
+  <body>
+    <div id="app">
+      <header class="page-header">
+        <h1>2R Arm &rarr; Configuration Space</h1>
+        <p class="subtitle">
+          A planar 2-link arm's joint angles (&theta;<sub>1</sub>, &theta;<sub>2</sub>) trace out its
+          <strong>workspace</strong> position. Mapping every angle pair instead to a plane turns a circular
+          obstacle in the workspace into an irregular, often disconnected region of the robot's
+          <strong>configuration space (C-space)</strong> &mdash; the space motion planners actually search.
+          Add, move or remove obstacles and watch the C-space update live. Select an obstacle to resize it, or
+          enable anti-collision to see how much clearance the arm can keep and still stay collision-free.
+        </p>
+      </header>
+
+      <div class="formula-panel is-collapsible is-hidden" id="collision-rule-panel">
+        <div class="formula-label">Collision rule</div>
+        <div id="collision-formula"></div>
+      </div>
+
+      <div class="status-row">
+        <span class="status-label">Status</span>
+        <span id="collision-readout" class="status"></span>
+      </div>
+
+      <main class="panels">
+        <section class="panel" aria-labelledby="workspace-heading">
+          <h2 id="workspace-heading">Workspace (x, y)</h2>
+          <div class="canvas-wrap">
+            <canvas id="workspace-canvas"></canvas>
+          </div>
+          <p class="hint">
+            Click an obstacle to select it (resize with the slider below), drag to move it, double-click or press
+            Backspace to remove it.
+          </p>
+        </section>
+
+        <section class="panel" aria-labelledby="cspace-heading">
+          <h2 id="cspace-heading">Configuration space (&theta;<sub>1</sub>, &theta;<sub>2</sub>)</h2>
+          <div class="canvas-wrap">
+            <canvas id="cspace-canvas"></canvas>
+          </div>
+          <p class="hint">Click or drag to set the configuration.</p>
+        </section>
+      </main>
+
+      <div class="legend" id="legend"></div>
+
+      <section class="controls" aria-label="Arm, joint and obstacle controls">
+        <div class="sliders" id="sliders"></div>
+      </section>
+
+      <div class="formula-panel">
+        <div class="formula-label">Forward kinematics</div>
+        <div id="kinematics-formula"></div>
+      </div>
+
+      <div class="fab-stack" aria-label="Actions">
+        <button id="theme-toggle-btn" class="fab-btn" type="button" title="Toggle day/night mode" aria-label="Toggle day/night mode">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-icon="sun">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+          </svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-icon="moon" style="display: none">
+            <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" />
+          </svg>
+        </button>
+        <div class="fab-item">
+          <button
+            id="add-obstacle-btn"
+            class="fab-btn"
+            type="button"
+            title="Add obstacle"
+            aria-label="Add obstacle"
+            aria-haspopup="true"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 8v8" />
+              <path d="M8 12h8" />
+            </svg>
+          </button>
+          <div class="shape-popup" id="shape-popup" role="menu" aria-label="Obstacle shape">
+            <button class="shape-option" type="button" data-shape="circle" title="Circle" aria-label="Add circle obstacle">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="12" cy="12" r="8" />
+              </svg>
+            </button>
+            <button class="shape-option" type="button" data-shape="square" title="Square" aria-label="Add square obstacle">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+                <rect x="5" y="5" width="14" height="14" rx="1.5" />
+              </svg>
+            </button>
+            <button class="shape-option" type="button" data-shape="triangle" title="Triangle" aria-label="Add triangle obstacle">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 4 L20 19 H4 Z" />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <button
+          id="anti-collision-btn"
+          class="fab-btn"
+          type="button"
+          title="Anti-collision"
+          aria-label="Toggle anti-collision"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true">
+            <defs>
+              <clipPath id="anti-collision-hatch-clip">
+                <circle cx="15" cy="15" r="6.5" />
+              </clipPath>
+            </defs>
+            <circle cx="9" cy="9" r="6.5" stroke-width="1.8" />
+            <g clip-path="url(#anti-collision-hatch-clip)" stroke-width="1.3">
+              <line x1="4" y1="12" x2="26" y2="34" />
+              <line x1="4" y1="8" x2="26" y2="30" />
+              <line x1="4" y1="4" x2="26" y2="26" />
+              <line x1="4" y1="0" x2="26" y2="22" />
+              <line x1="4" y1="-4" x2="26" y2="18" />
+            </g>
+            <circle cx="15" cy="15" r="6.5" stroke-width="1.8" />
+          </svg>
+        </button>
+        <button id="reset-btn" class="fab-btn" type="button" title="Reset" aria-label="Reset">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 2.6-6.3" />
+            <path d="M3 4v5h5" />
+          </svg>
+        </button>
+        <button id="clear-path-btn" class="fab-btn" type="button" title="Clear path" aria-label="Clear path">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m7 21-4.3-4.3c-.9-.9-.9-2.5 0-3.4l9.6-9.6c.9-.9 2.5-.9 3.4 0l5.6 5.6c.9.9.9 2.5 0 3.4L13 21" />
+            <path d="M22 21H7" />
+            <path d="m5 11 9 9" />
+          </svg>
+        </button>
+      </div>
+
+      <footer class="page-footer">
+        <p>
+          Collision check treats each link as a thin capsule and every obstacle as a circle; a configuration is
+          marked colliding if either link segment comes within any obstacle's radius plus a small clearance.
+          Anti-collision splits an extra clearance radius between the arm and each obstacle (as two touching
+          safety spheres) to preview the minimum margin the arm can keep on both sides.
+        </p>
+      </footer>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
