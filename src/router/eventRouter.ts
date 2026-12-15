@@ -75,5 +75,11 @@ export function wireEvents(deps: RouterDeps): void {
       e.preventDefault()
       deps.onDeleteSelected()
     }
+    const key = e.key.toLowerCase()
+    if ((e.ctrlKey || e.metaKey) && (key === 'c' || key === 'v')) {
+      e.preventDefault()
+      if (key === 'c') workspaceController.copySelected()
+      else workspaceController.pasteCopied()
+    }
   })
 }

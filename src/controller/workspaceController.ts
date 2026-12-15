@@ -21,6 +21,8 @@ export interface WorkspaceController {
   enterAddMode(canvas: HTMLCanvasElement, shape: ObstacleShape): void
   cancelAddMode(canvas: HTMLCanvasElement): void
   deleteSelected(): void
+  copySelected(): void
+  pasteCopied(): void
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
@@ -40,6 +42,7 @@ export function createWorkspaceController(state: AppState, callbacks: WorkspaceC
   let ghost: Obstacle | null = null
   let draggingIndex: number | null = null
   let pendingShape: ObstacleShape = 'circle'
+  let clipboard: Obstacle | null = null
 
   function hitTest(p: Point): number {
     let best = -1
@@ -83,6 +86,37 @@ export function createWorkspaceController(state: AppState, callbacks: WorkspaceC
       if (state.selectedObstacleIndex !== null) {
         deleteObstacleAt(state.selectedObstacleIndex)
       }
+    },
+
+    copySelected() {
+      if (state.selectedObstacleIndex !== null) {
+        clipboard = { ...state.obstacles[state.selectedObstacleIndex] }
+      }
+    },
+
+    pasteCopied() {
+      if (!clipboard) return
+      const extent = viewExtent(armOf(state))
+      const gap = clipboard.r * 2 + 0.3
+      let x = clipboard.x + gap
+      let y = clipboard.y
+      if (x > extent) {
+        // Flipping to the other side alone can echo a spot an earlier paste already landed on
+        // (bouncing x back and forth between the same two values) - nudging y too breaks that cycle.
+        x = clipboard.x - gap
+        y = clipboard.y + gap * 0.5
+      }
+      const pasted: Obstacle = {
+        x: clamp(x, -extent, extent),
+        y: clamp(y, -extent, extent),
+        r: clipboard.r,
+        shape: clipboard.shape,
+      }
+      state.obstacles.push(pasted)
+      state.selectedObstacleIndex = state.obstacles.length - 1
+      clipboard = { ...pasted }
+      callbacks.markMaskDirty()
+      callbacks.requestRender()
     },
 
     onPointerDown(e, canvas) {
