@@ -96,7 +96,6 @@ body {
 
 .subtitle {
   color: var(--text-secondary);
-  max-width: 70ch;
   margin: 0 0 28px;
 }
 
@@ -509,5 +508,4 @@ body {
   margin-top: 24px;
   font-size: 13px;
   color: var(--text-secondary);
-  max-width: 80ch;
 }
